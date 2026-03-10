@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Simulation – Ondes électromagnétiques (λ = c/f)</title>
+  <style>
+    body { font-family: system-ui, Arial, sans-serif; margin: 24px; max-width: 900px; }
+    .card { border: 1px solid #000; border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+    label { display:block; margin: 8px 0 6px; }
+    input[type="range"] { width: 100%; }
+    .row { display:flex; gap:16px; flex-wrap:wrap; }
+    .box { flex: 1 1 240px; border: 1px solid #000; border-radius: 10px; padding: 10px 12px; }
+    canvas { width: 100%; height: 180px; border: 1px solid #000; border-radius: 10px; display:block; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  </style>
+</head>
+<body>
+
+<h1>Ondes électromagnétiques – mini simulation</h1>
+
+<div class="card">
+  <div class="row">
+    <div class="box">
+      <div><b>Réglage</b></div>
+      <label for="freq">Fréquence f (MHz)</label>
+      <input id="freq" type="range" min="30" max="3000" value="100" step="10" />
+      <div class="mono">f = <span id="fVal"></span> MHz</div>
+      <div class="mono">c = 3,0 × 10<sup>8</sup> m·s⁻¹</div>
+    </div>
+
+    <div class="box">
+      <div><b>Résultats</b></div>
+      <div class="mono">λ = c / f</div>
+      <div class="mono">λ = <span id="lambdaM"></span> m</div>
+      <div class="mono">λ = <span id="lambdaCM"></span> cm</div>
+      <div style="margin-top:8px">
+        <b>Domaine (approx.)</b> : <span id="band"></span>
+      </div>
+      <div style="margin-top:8px; font-size: 0.95em;">
+        <b>Idée clé</b> : quand f augmente, λ diminue (ondes “plus serrées”).
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div><b>Visualisation (onde schématique)</b></div>
+  <canvas id="cv" width="900" height="180"></canvas>
+  <div style="margin-top:6px; font-size:0.95em;">
+    (Ce dessin n’est pas “physique” à 100% : il sert juste à visualiser que λ diminue quand f augmente.)
+  </div>
+</div>
+
+<div class="card">
+  <b>Questions rapides (à faire avec les élèves)</b>
+  <ol>
+    <li>Mettre f = 100 MHz. Quelle est la valeur de λ ?</li>
+    <li>Mettre f = 2400 MHz (Wi-Fi). Quelle est la valeur de λ ?</li>
+    <li>Quand on multiplie f par 2, que devient λ ?</li>
+    <li>Comparer : antenne FM vs antenne Wi-Fi (lien avec λ).</li>
+  </ol>
+</div>
+
+<script>
+  const c = 3e8; // m/s
+  const freq = document.getElementById("freq");
+  const fVal = document.getElementById("fVal");
+  const lambdaM = document.getElementById("lambdaM");
+  const lambdaCM = document.getElementById("lambdaCM");
+  const band = document.getElementById("band");
+  const cv = document.getElementById("cv");
+  const ctx = cv.getContext("2d");
+
+  function domainLabel(fHz) {
+    // bornes très approximatives, juste pédagogiques
+    if (fHz < 3e8) return "Radio (VHF / UHF)";
+    if (fHz < 3e11) return "Micro-ondes";
+    if (fHz < 4e14) return "Infrarouge";
+    if (fHz < 7.5e14) return "Visible";
+    if (fHz < 3e16) return "Ultraviolet";
+    if (fHz < 3e19) return "Rayons X";
+    return "Gamma";
+  }
+
+  function drawWave(lambda) {
+    // lambda en m, on dessine un nombre de périodes dépendant de lambda
+    // échelle visuelle : plus lambda est petit -> plus de vagues
+    const w = cv.width, h = cv.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // axes
+    ctx.beginPath();
+    ctx.moveTo(20, h/2);
+    ctx.lineTo(w-20, h/2);
+    ctx.stroke();
+
+    // amplitude
+    const A = 55;
+    const left = 20, right = w - 20;
+    const L = right - left;
+
+    // "périodes" dessinées : inversement proportionnel à lambda (borné)
+    // lambda typique ici: 0.1 à 10 m environ
+    const periods = Math.max(1, Math.min(18, Math.round(3 / lambda)));
+    const k = (2 * Math.PI * periods) / L;
+
+    ctx.beginPath();
+    for (let x = 0; x <= L; x++) {
+      const y = h/2 - A * Math.sin(k * x);
+      if (x === 0) ctx.moveTo(left + x, y);
+      else ctx.lineTo(left + x, y);
+    }
+    ctx.stroke();
+
+    // petite étiquette
+    ctx.fillText(`λ ≈ ${lambda.toFixed(3)} m`, 26, 24);
+    ctx.fillText(`Périodes affichées ≈ ${periods}`, 26, 44);
+  }
+
+  function update() {
+    const fMHz = Number(freq.value);
+    const fHz = fMHz * 1e6;
+    const lambda = c / fHz; // en m
+
+    fVal.textContent = fMHz.toFixed(0);
+    lambdaM.textContent = lambda.toFixed(3);
+    lambdaCM.textContent = (lambda * 100).toFixed(1);
+    band.textContent = domainLabel(fHz);
+
+    drawWave(lambda);
+  }
+
+  freq.addEventListener("input", update);
+  update();
+</script>
+
+</body>
+</html>
